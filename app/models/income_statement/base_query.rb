@@ -9,7 +9,7 @@ module IncomeStatement::BaseQuery
           CASE WHEN ae.amount < 0 THEN 'income' ELSE 'expense' END as classification,
           SUM(ae.amount * COALESCE(er.rate, 1)) as total,
           BOOL_OR(ae.currency <> :target_currency AND er.rate IS NULL) as missing_exchange_rates
-        FROM (#{transactions_scope.to_sql}) at
+        FROM (%s) at
         JOIN account_entries ae ON ae.entryable_id = at.id AND ae.entryable_type = 'Account::Transaction'
         LEFT JOIN categories c ON c.id = at.category_id
         LEFT JOIN (
@@ -35,7 +35,7 @@ module IncomeStatement::BaseQuery
       SQL
 
       ActiveRecord::Base.sanitize_sql_array([
-        sql,
+        sql % transactions_scope.to_sql,
         { target_currency: family.currency, interval: interval }
       ])
     end
